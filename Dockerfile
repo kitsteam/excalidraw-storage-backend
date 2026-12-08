@@ -1,6 +1,6 @@
-ARG NODE_VERSION=24.22.1
+ARG NODE_VERSION=24.22.3
 ARG ALPINE_VERSION=3.24
-ARG PNPM_VERSION=10.33.4
+ARG PNPM_VERSION=11.29.0
 
 FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS base
 
@@ -28,13 +28,41 @@ RUN pnpm run build
 FROM base AS development
 
 
-FROM base AS production
+# The production image starts from plain Alpine and receives only what the
+# container runs. The official Node.js image also carries npm and yarn, which
+# nothing here calls, and scanners report their CVEs for every release.
+FROM alpine:${ALPINE_VERSION} AS production
 
-USER root
-RUN apk add --no-cache tini postgresql-client
+ENV APP_PATH=/home/node/app
+
+# libstdc++ is the C++ runtime the node binary links against. The user and the
+# group match the ones of the official Node.js image.
+# The upgrade installs the patched zlib, OpenSSL and BusyBox packages, because
+# the base image still contains the releases before the security fixes.
+RUN apk upgrade --no-cache zlib libssl3 libcrypto3 busybox busybox-binsh ssl_client \
+ && apk add --no-cache libstdc++ tini postgresql-client \
+ && addgroup -g 1000 node \
+ && adduser -u 1000 -G node -s /bin/sh -D node \
+ && install -d -o node -g node $APP_PATH
+
+# The binary the build stages ran, so NODE_VERSION sets the version once.
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
+
+# The entrypoint runs its scripts through pnpm. Corepack is the pnpm command,
+# and it loads the pnpm that the base stage stored in the home directory of the
+# user.
+COPY --from=base /usr/local/lib/node_modules/corepack/ /usr/local/lib/node_modules/corepack/
+COPY --from=base --chown=node:node /home/node/.cache/node/corepack/ /home/node/.cache/node/corepack/
+RUN ln -s ../lib/node_modules/corepack/dist/pnpm.js /usr/local/bin/pnpm
+
 USER node
 
 ENV NODE_ENV=production
+# pnpm installs missing dependencies before it runs a script. The image
+# contains the complete installation, and a container start must not wait for
+# the package registry.
+ENV pnpm_config_verify_deps_before_run=false
+WORKDIR $APP_PATH
 
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --prod

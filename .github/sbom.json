@@ -1,0 +1,11 @@
+{
+  "supplier": { "name": "kitsteam", "url": "https://kits.blog" },
+  "license": "MIT",
+  "images": [
+    {
+      "name": "excalidraw-storage-backend",
+      "image": "ghcr.io/kitsteam/excalidraw-storage-backend",
+      "requiredPackages": ["excalidraw-storage-backend", "@nestjs/core", "express", "keyv", "pg"]
+    }
+  ]
+}
