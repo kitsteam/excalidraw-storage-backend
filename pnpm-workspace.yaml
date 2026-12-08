@@ -1,7 +1,9 @@
 # pnpm security settings.
 # 7-day quarantine on newly published versions (mitigates fast-revoked malicious releases).
 minimumReleaseAge: 10080
-# Lifecycle-script allowlist. pnpm 10 blocks dependency build scripts by default;
+# New `pnpm add` calls write exact versions.
+saveExact: true
+# Lifecycle-script allowlist. pnpm blocks dependency build scripts by default;
 # entries here are the explicit decisions. Both current entries are intentionally
 # disallowed: @nestjs/core's postinstall is a funding/telemetry notice, and
 # unrs-resolver ships prebuilt binaries via optionalDependencies.
@@ -14,8 +16,9 @@ allowBuilds:
 # Transitive-dep CVE pins. Audit periodically with `pnpm why <pkg>` and remove
 # entries whose selector no longer matches any node in pnpm-lock.yaml.
 overrides:
-  # GHSA-72gw-mp4g-v24j (DoS) - 2.1.1 is itself affected, the fix landed in 2.2.0.
-  'multer@<2.2.0': '>=2.2.0 <3.0.0'
+  # GHSA-72gw-mp4g-v24j (DoS) and the advisories fixed in 2.3.0. Held back by
+  # @nestjs/platform-express. GHSA-q7qp-rjg7-q26m raised the floor.
+  'multer@<2.5.0': '>=2.5.0 <3.0.0'
   'path-to-regexp@>=8.0.0 <8.4.0': '>=8.4.0'
   'serialize-javascript@<7.0.4': '>=7.0.4'
   'ajv@>=7.0.0-alpha.0 <8.18.0': '>=8.18.0'
@@ -38,4 +41,13 @@ overrides:
   'browserslist@<4.28.7': '>=4.28.7 <5.0.0'
   # GHSA-hmw2-7cc7-3qxx.
   'form-data@>=4.0.0 <4.0.6': '>=4.0.6 <5.0.0'
+  # GHSA-jqcg-44mw-7w3h (critical). Parent: express.
+  'proxy-addr@<2.0.8': '>=2.0.8 <3.0.0'
+  # GHSA-27r3-jxmh-p828. Parent: express.
+  'body-parser@>=2.0.0 <2.4.0': '>=2.4.0 <3.0.0'
+  # GHSA-4mjr-xmp4-gh2g / -x5fp-wj9c-mxmx / -6pq8-jhm2-2vcw. Parent: express.
+  'qs@>=6.7.0 <6.16.1': '>=6.16.1 <7.0.0'
+  'cross-spawn@>=7.0.0 <7.1.1': '>=7.1.1 <8.0.0'
+  'terser@<5.51.3': '>=5.51.3 <6.0.0'
+  'glob@>=13.0.0 <13.0.7': '>=13.0.7 <14.0.0'
   # braces GHSA-vfj7-8cjw-p6xm has no patched release yet (dev-only, via jest).

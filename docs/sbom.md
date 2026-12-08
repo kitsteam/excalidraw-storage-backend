@@ -7,6 +7,12 @@ signs the SBOMs. `.github/sbom.json` sets the supplier, the license and the
 packages each SBOM must list. The release run fails when one of them is
 missing.
 
+A release on a fork publishes the image without an SBOM and shows a warning,
+because the fork's `.github/sbom.json` still names the image and supplier of
+this repository. To turn the SBOM on, set `images[].image` to the fork's image
+and `supplier` to the fork's supplier. In any other repository, the release run
+fails when `.github/sbom.json` does not list the built image.
+
 List the platform digests of a release, then verify one:
 
 ```bash
