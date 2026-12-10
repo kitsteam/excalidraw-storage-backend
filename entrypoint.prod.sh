@@ -8,5 +8,6 @@ do
 done
 echo "Found database."
 echo "Starting the application..."
-
-pnpm run start:prod
+# The image contains no package manager, so this line repeats the start:prod
+# script of package.json.
+exec node dist/main
