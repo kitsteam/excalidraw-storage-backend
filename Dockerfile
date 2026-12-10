@@ -25,6 +25,13 @@ COPY --chown=node:node . ./
 RUN pnpm run build
 
 
+# The production image receives these runtime dependencies without pnpm.
+FROM base AS production-deps
+
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile --prod
+
+
 FROM base AS development
 
 
@@ -46,27 +53,16 @@ RUN apk upgrade --no-cache zlib libssl3 libcrypto3 busybox busybox-binsh ssl_cli
  && install -d -o node -g node $APP_PATH
 
 # The binary the build stages ran, so NODE_VERSION sets the version once.
+# The image contains no package manager: the entrypoint calls node directly.
 COPY --from=base /usr/local/bin/node /usr/local/bin/node
-
-# The entrypoint runs its scripts through pnpm. Corepack is the pnpm command,
-# and it loads the pnpm that the base stage stored in the home directory of the
-# user.
-COPY --from=base /usr/local/lib/node_modules/corepack/ /usr/local/lib/node_modules/corepack/
-COPY --from=base --chown=node:node /home/node/.cache/node/corepack/ /home/node/.cache/node/corepack/
-RUN ln -s ../lib/node_modules/corepack/dist/pnpm.js /usr/local/bin/pnpm
 
 USER node
 
 ENV NODE_ENV=production
-# pnpm installs missing dependencies before it runs a script. The image
-# contains the complete installation, and a container start must not wait for
-# the package registry.
-ENV pnpm_config_verify_deps_before_run=false
 WORKDIR $APP_PATH
 
-COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile --prod
-
+COPY --chown=node:node package.json ./
+COPY --from=production-deps --chown=node:node $APP_PATH/node_modules ./node_modules
 COPY --from=builder --chown=node:node $APP_PATH/dist ./dist
 
 COPY --chown=node:node --chmod=755 entrypoint.prod.sh ./
