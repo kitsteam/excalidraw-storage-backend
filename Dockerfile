@@ -47,7 +47,7 @@ ENV APP_PATH=/home/node/app
 # The upgrade installs the patched zlib, OpenSSL and BusyBox packages, because
 # the base image still contains the releases before the security fixes.
 RUN apk upgrade --no-cache zlib libssl3 libcrypto3 busybox busybox-binsh ssl_client \
- && apk add --no-cache libstdc++ tini postgresql-client \
+ && apk add --no-cache libstdc++ tini \
  && addgroup -g 1000 node \
  && adduser -u 1000 -G node -s /bin/sh -D node \
  && install -d -o node -g node $APP_PATH
