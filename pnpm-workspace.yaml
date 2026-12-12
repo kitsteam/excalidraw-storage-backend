@@ -12,6 +12,10 @@ saveExact: true
 strictDepBuilds: true
 allowBuilds:
   '@nestjs/core': false
+  # Postinstall checks of the protobufjs CLI, used by the etcd client.
+  protobufjs: true
+  # Downloads the prebuilt native binding of the SQLite backend.
+  sqlite3: true
   unrs-resolver: false
 # Transitive-dep CVE pins. Audit periodically with `pnpm why <pkg>` and remove
 # entries whose selector no longer matches any node in pnpm-lock.yaml.
